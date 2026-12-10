@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { HeartPulse, LogOut, ClipboardList, FileCheck2, Send, Sparkles, CheckCircle2 } from 'lucide-react';
+import { HeartPulse, LogOut, ClipboardList, FileCheck2, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SuggestiveQaIntake } from '../components/SuggestiveQaIntake';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -36,9 +37,7 @@ export const PatientPortal: React.FC = () => {
   const [gender, setGender] = useState('Male');
   const [language, setLanguage] = useState('en');
   const [complaint, setComplaint] = useState('');
-  const [questions, setQuestions] = useState<string[]>([]);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [loadingQs, setLoadingQs] = useState(false);
+  const [showQaIntake, setShowQaIntake] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -80,43 +79,27 @@ export const PatientPortal: React.FC = () => {
       .catch(() => {});
   };
 
-  const handleGenerateQuestions = async () => {
+  const handleStartIntake = (e: React.FormEvent) => {
+    e.preventDefault();
     if (!complaint.trim()) return toast.error('Please describe your main symptom or reason for visit.');
     if (!clinicId) return toast.error('Missing clinic invite link.');
-    setLoadingQs(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/portal/gemini/questions`, {
-        method: 'POST',
-        headers: authHeaders(),
-        credentials: 'include',
-        body: JSON.stringify({ complaint, language, tenantId: clinicId }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
-      setQuestions(data.questions || []);
-      setAnswers({});
-    } catch (e: any) {
-      toast.error(e.message || 'Could not load follow-up questions');
-    } finally {
-      setLoadingQs(false);
-    }
+    setShowQaIntake(true);
   };
 
-  const handleSubmitIntake = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleQaComplete = async (qaAnswers: { question: string; answer: string; category: string }[]) => {
     if (!clinicId || !complaint.trim()) return;
     setSubmitting(true);
     try {
-      const qaPairs = questions.map((q, idx) => ({ question: q, answer: answers[idx] || '' })).filter(qa => qa.answer.trim());
       const res = await fetch(`${API_BASE}/api/portal/intake`, {
         method: 'POST',
         headers: authHeaders(),
         credentials: 'include',
-        body: JSON.stringify({ tenantId: clinicId, age, gender, complaint, qaPairs }),
+        body: JSON.stringify({ tenantId: clinicId, age, gender, complaint, qaPairs: qaAnswers }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Submission failed');
       toast.success('Pre-visit intake sent to your clinic!');
+      setShowQaIntake(false);
       setSubmitted(true);
       loadVisits();
     } catch (e: any) {
@@ -181,14 +164,25 @@ export const PatientPortal: React.FC = () => {
                 <h2 className="text-lg font-bold text-slate-900">Pre-Visit Intake Submitted</h2>
                 <p className="text-sm text-slate-600">Your doctor at {clinicName || 'the clinic'} will review this before your consultation.</p>
                 <button
-                  onClick={() => { setSubmitted(false); setComplaint(''); setQuestions([]); setActiveTab('visits'); }}
+                  onClick={() => { setSubmitted(false); setComplaint(''); setShowQaIntake(false); setActiveTab('visits'); }}
                   className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium"
                 >
                   View My Visits
                 </button>
               </div>
+            ) : showQaIntake ? (
+              <div className="space-y-4">
+                <SuggestiveQaIntake
+                  language={language}
+                  onComplete={handleQaComplete}
+                  onCancel={() => setShowQaIntake(false)}
+                />
+                {submitting && (
+                  <p className="text-center text-sm text-teal-600 font-medium">Submitting your pre-visit intake...</p>
+                )}
+              </div>
             ) : (
-              <form onSubmit={handleSubmitIntake} className="space-y-4">
+              <form onSubmit={handleStartIntake} className="space-y-4">
                 <h2 className="text-lg font-bold text-slate-900">Pre-Visit Health Intake</h2>
                 <p className="text-xs text-slate-500">This helps your doctor prepare for your visit. It is not a medical diagnosis.</p>
 
@@ -217,50 +211,21 @@ export const PatientPortal: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">What brings you in today?</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      required
-                      value={complaint}
-                      onChange={e => setComplaint(e.target.value)}
-                      placeholder="e.g. Fever and cough for 3 days"
-                      className="flex-1 px-3 py-2.5 border border-slate-200 rounded-xl text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleGenerateQuestions}
-                      disabled={loadingQs}
-                      className="px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-medium flex items-center gap-1.5 disabled:opacity-50"
-                    >
-                      <Sparkles className="w-4 h-4" /> {loadingQs ? 'Loading...' : 'Next'}
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={complaint}
+                    onChange={e => setComplaint(e.target.value)}
+                    placeholder="e.g. Fever and cough for 3 days"
+                    className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm"
+                  />
                 </div>
-
-                {questions.length > 0 && (
-                  <div className="space-y-3 pt-2 border-t border-slate-100">
-                    <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Follow-up Questions</p>
-                    {questions.map((q, idx) => (
-                      <div key={idx}>
-                        <label className="block text-sm font-medium text-slate-800 mb-1">{idx + 1}. {q}</label>
-                        <input
-                          type="text"
-                          value={answers[idx] || ''}
-                          onChange={e => setAnswers({ ...answers, [idx]: e.target.value })}
-                          placeholder="Your answer..."
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
 
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl flex items-center justify-center gap-2"
                 >
-                  <Send className="w-4 h-4" /> {submitting ? 'Submitting...' : 'Submit Pre-Visit Intake'}
+                  Start Symptom Intake
                 </button>
               </form>
             )}
