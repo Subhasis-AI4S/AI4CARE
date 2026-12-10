@@ -117,6 +117,21 @@ const setupDatabase = async () => {
         PRIMARY KEY (key, tenant_id)
     )`);
 
+    // Patient Accounts (Patient-Facing Portal)
+    await db.run(`CREATE TABLE IF NOT EXISTS patient_accounts (
+        id TEXT PRIMARY KEY,
+        mobile_number TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        dob TEXT,
+        email TEXT,
+        created_at TIMESTAMP DEFAULT ${now}
+    )`);
+
+    // Safe migrations for patient-facing features
+    try { await db.run(`ALTER TABLE patients ADD COLUMN account_id TEXT`); } catch (e) { /* already exists */ }
+    try { await db.run(`ALTER TABLE summaries ADD COLUMN approved_for_patient BOOLEAN DEFAULT FALSE`); } catch (e) { /* already exists */ }
+
     // Audit Logs (DPDP Act 2023 & IT Act Compliance)
     await db.run(`CREATE TABLE IF NOT EXISTS audit_logs (
         id ${pk},

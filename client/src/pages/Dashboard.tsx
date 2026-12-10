@@ -4,8 +4,9 @@ import { format, subDays, isSameDay, parseISO, isValid } from 'date-fns';
 import {
   Activity, CheckCircle, Clock, AlertTriangle,
   TrendingUp, TrendingDown, ArrowRight, Plus, Zap,
-  Stethoscope, Calendar, Star, BarChart2
+  Stethoscope, Calendar, Star, BarChart2, Share2
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -208,6 +209,18 @@ export const Dashboard = () => {
             >
               <BarChart2 className="w-4 h-4" /> View All Sessions
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                const clinicId = user?.tenantId || 'default-clinic-id';
+                const url = `${window.location.origin}/patient/register?clinic=${encodeURIComponent(clinicId)}`;
+                navigator.clipboard.writeText(url);
+                toast.success('Patient pre-intake link copied!');
+              }}
+              className="flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm bg-teal-500/20 text-teal-200 border border-teal-400/30 hover:bg-teal-500/30 transition-all"
+            >
+              <Share2 className="w-4 h-4" /> Share Intake Link
+            </button>
           </div>
         </div>
       </motion.div>

@@ -13,6 +13,7 @@ const authRoutes = require('./routes/auth');
 const superadminRoutes = require('./routes/superadmin');
 const clinicalTemplatesRoutes = require('./routes/clinical_templates');
 const patientHistoryRoutes = require('./routes/patient_history');
+const patientPortalRoutes = require('./routes/patient_portal');
 const { addSummaryJob } = require('./utils/queue');
 const storageService = require('./utils/storage');
 // Start the worker
@@ -142,6 +143,21 @@ app.use('/api/superadmin', superadminRoutes);
 // Respiratory Clinical Module Routes
 app.use('/api/templates', clinicalTemplatesRoutes);
 app.use('/api/patients/:id', patientHistoryRoutes);
+app.use('/api/portal', patientPortalRoutes);
+
+// Doctor approval toggle for patient-visible summary
+app.put('/api/sessions/:id/approve-patient', authenticateToken, async (req, res) => {
+    const { approved } = req.body;
+    try {
+        await db.run(
+            'UPDATE summaries SET approved_for_patient = ? WHERE session_id = ? AND tenant_id = ?',
+            [approved ? 1 : 0, req.params.id, req.tenantId]
+        );
+        res.json({ success: true, approved: !!approved });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
 // Patients API
 app.get('/api/patients', authenticateToken, async (req, res) => {

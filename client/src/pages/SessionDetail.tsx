@@ -267,12 +267,43 @@ export const SessionDetail = () => {
               </div>
             ) : (
               <>
-                {/* Disclaimer — compact */}
-                <div className="flex items-start gap-3 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800/30">
-                  <Shield className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-700 dark:text-amber-400 font-medium leading-snug">
-                    AI-assisted summary — must be validated by a Registered Medical Practitioner (RMP) before clinical use.
-                  </p>
+                {/* Disclaimer & Patient Visibility Approval */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800/30">
+                  <div className="flex items-start gap-3">
+                    <Shield className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-700 dark:text-amber-400 font-medium leading-snug">
+                      AI-assisted summary — must be validated by a Registered Medical Practitioner (RMP) before clinical use.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const nextVal = !summary.approved_for_patient;
+                      try {
+                        const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/sessions/${id}/approve-patient`, {
+                          method: 'PUT',
+                          headers: { 'Content-Type': 'application/json' },
+                          credentials: 'include',
+                          body: JSON.stringify({ approved: nextVal }),
+                        });
+                        if (!res.ok) throw new Error('Failed');
+                        setData((prev: any) => ({
+                          ...prev,
+                          summary: { ...prev.summary, approved_for_patient: nextVal },
+                        }));
+                        toast.success(nextVal ? 'Summary approved for patient portal' : 'Summary hidden from patient portal');
+                      } catch {
+                        toast.error('Failed to update patient visibility');
+                      }
+                    }}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      summary.approved_for_patient
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    {summary.approved_for_patient ? '✓ Visible to Patient' : 'Approve for Patient'}
+                  </button>
                 </div>
 
                 {/* Row 1: Flags + Key Findings */}

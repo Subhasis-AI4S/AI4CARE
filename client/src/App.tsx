@@ -28,6 +28,8 @@ import { Dashboard } from './pages/Dashboard';
 import { NewSession } from './pages/NewSession';
 import { SessionHistory } from './pages/SessionHistory';
 import { SessionDetail } from './pages/SessionDetail';
+import { PatientAuth } from './pages/PatientAuth';
+import { PatientPortal } from './pages/PatientPortal';
 import { PhysicianView } from './pages/PhysicianView';
 import { TemplatesManager } from './pages/TemplatesManager';
 import { Settings } from './pages/Settings';
@@ -360,6 +362,9 @@ function App() {
             <Route path="/login"       element={<PageTransition><Login /></PageTransition>} />
             <Route path="/login/staff" element={<PageTransition><Login /></PageTransition>} />
             <Route path="/register"    element={<PageTransition><Register /></PageTransition>} />
+            <Route path="/patient/login"    element={<PageTransition><PatientAuth mode="login" /></PageTransition>} />
+            <Route path="/patient/register" element={<PageTransition><PatientAuth mode="register" /></PageTransition>} />
+            <Route path="/portal"           element={<PageTransition><PatientPortal /></PageTransition>} />
             <Route path="/physician/:id" element={<PageTransition><PhysicianView /></PageTransition>} />
             <Route path="*" element={
               <ProtectedRoute>
