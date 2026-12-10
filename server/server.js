@@ -134,6 +134,9 @@ app.get('/api/csrf-token', (req, res) => {
 // Authentication Routes
 app.use('/api/auth', csrfProtection, authRoutes);
 
+// Patient Portal Routes (uses Bearer JWT / SameSite cookie; mounted before clinic CSRF middleware)
+app.use('/api/portal', patientPortalRoutes);
+
 // Apply CSRF protection to all other API routes
 app.use('/api', csrfProtection);
 
@@ -143,7 +146,6 @@ app.use('/api/superadmin', superadminRoutes);
 // Respiratory Clinical Module Routes
 app.use('/api/templates', clinicalTemplatesRoutes);
 app.use('/api/patients/:id', patientHistoryRoutes);
-app.use('/api/portal', patientPortalRoutes);
 
 // Doctor approval toggle for patient-visible summary
 app.put('/api/sessions/:id/approve-patient', authenticateToken, async (req, res) => {
