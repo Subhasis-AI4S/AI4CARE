@@ -235,6 +235,10 @@ router.post('/intake', authenticatePatient, async (req, res) => {
         let patientId;
         if (patient) {
             patientId = patient.id;
+            await db.run(
+                'UPDATE patients SET name = ?, age = ?, gender = ? WHERE id = ?',
+                [account.full_name, Number(age) || 30, gender || 'Other', patientId]
+            );
         } else {
             const insertRes = await db.run(
                 'INSERT INTO patients (name, age, gender, contact, tenant_id, account_id) VALUES (?, ?, ?, ?, ?, ?)',

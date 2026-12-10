@@ -58,6 +58,7 @@ export const StatusBadge = ({ status }: { status: string }) => {
     completed:  { cls: 'status-completed',  icon: <CheckCircle className="w-3 h-3" />,     label: t('dashboard_flow.status_completed') },
     flagged:    { cls: 'status-flagged',    icon: <AlertTriangle className="w-3 h-3" />,   label: t('dashboard_flow.status_flagged') },
     processing: { cls: 'status-processing', icon: <Zap className="w-3 h-3 animate-pulse" />, label: 'Processing...' },
+    pre_visit_submitted: { cls: 'bg-indigo-100 text-indigo-700 border border-indigo-200', icon: <Activity className="w-3 h-3" />, label: 'Patient Pre-Intake' },
     in_progress:{ cls: 'status-pending',    icon: <Clock className="w-3 h-3" />,            label: t('dashboard_flow.status_in_progress') },
   };
   const config = map[status] || map['in_progress'];
