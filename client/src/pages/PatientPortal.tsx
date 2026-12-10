@@ -87,7 +87,7 @@ export const PatientPortal: React.FC = () => {
   };
 
   const handleQaComplete = async (qaAnswers: { question: string; answer: string; category: string }[]) => {
-    if (!clinicId || !complaint.trim()) return;
+    if (submitting || !clinicId || !complaint.trim()) return;
     setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE}/api/portal/intake`, {

@@ -87,10 +87,10 @@ router.post('/register', async (req, res) => {
             [accountId, normalized, passwordHash, fullName.trim(), dob || null, email || null]
         );
 
-        // Auto-link any existing clinic patient records with matching contact
+        // Auto-link only if both contact AND name match to prevent leaking another patient's test records
         await db.run(
-            'UPDATE patients SET account_id = ? WHERE contact LIKE ? AND account_id IS NULL',
-            [accountId, `%${normalized}`]
+            'UPDATE patients SET account_id = ? WHERE contact LIKE ? AND LOWER(TRIM(name)) = LOWER(TRIM(?)) AND account_id IS NULL',
+            [accountId, `%${normalized}`, fullName.trim()]
         );
 
         const token = generateToken({
@@ -245,6 +245,20 @@ router.post('/intake', authenticatePatient, async (req, res) => {
                 [account.full_name, Number(age) || 30, gender || 'Other', account.mobile_number, tenantId, req.patientAccountId]
             );
             patientId = insertRes.lastID || insertRes.id;
+        }
+
+        // Duplicate submission guard: prevent double-submit creating 2 identical pre-visit sessions
+        const recent = await db.get(
+            "SELECT id FROM sessions WHERE patient_id = ? AND complaint = ? AND status = 'pre_visit_submitted' ORDER BY id DESC LIMIT 1",
+            [patientId, complaint]
+        );
+        if (recent) {
+            return res.json({
+                success: true,
+                sessionId: recent.id,
+                clinicName: tenant.name,
+                message: 'Pre-visit intake submitted successfully.'
+            });
         }
 
         // Create pre-visit session
