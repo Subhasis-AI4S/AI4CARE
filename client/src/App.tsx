@@ -23,6 +23,14 @@ import {
 } from 'lucide-react';
 import { useAppContext, AppProvider } from './context/AppContext';
 
+const RoleBasedHome = () => {
+  const { user } = useAppContext();
+  if (user?.role === 'superadmin') {
+    return <Navigate to="/superadmin" replace />;
+  }
+  return <PageTransition><Dashboard /></PageTransition>;
+};
+
 // Import Pages
 import { Dashboard } from './pages/Dashboard';
 import { NewSession } from './pages/NewSession';
@@ -97,30 +105,35 @@ const Sidebar = ({ onClose }: { mobileOpen?: boolean; onClose?: () => void }) =>
     onClose?.();
   };
 
-  const navGroups = [
-    {
-      label: 'Clinical',
-      items: [
-        { name: t('dashboard'), path: '/', icon: LayoutDashboard, desc: 'Overview & metrics' },
-        { name: t('new_session'), path: '/session/new', icon: Activity, desc: 'Start patient intake', highlight: true },
-        { name: t('sessions'), path: '/sessions', icon: Users, desc: 'Session history' },
+  const navGroups = user?.role === 'superadmin'
+    ? [
+        {
+          label: 'Platform Administration',
+          items: [
+            { name: 'Platform Overview', path: '/superadmin', icon: ShieldCheck, desc: 'Clinics, tenants & usage' }
+          ]
+        }
       ]
-    },
-    {
-      label: 'Management',
-      items: [
-        ...(user?.role === 'doctor' || user?.role === 'admin'
-          ? [{ name: 'Staff', path: '/staff', icon: Users, desc: 'Manage clinic staff' }]
-          : []),
-        { name: t('templates'), path: '/templates', icon: FileText, desc: 'Disease protocols' },
-        { name: t('settings'), path: '/settings', icon: SettingsIcon, desc: 'Account & clinic' },
-      ]
-    },
-    ...(user?.role === 'superadmin' ? [{
-      label: 'System',
-      items: [{ name: 'Platform', path: '/superadmin', icon: ShieldCheck, desc: 'Platform admin' }]
-    }] : []),
-  ];
+    : [
+        {
+          label: 'Clinical',
+          items: [
+            { name: t('dashboard'), path: '/', icon: LayoutDashboard, desc: 'Overview & metrics' },
+            { name: t('new_session'), path: '/session/new', icon: Activity, desc: 'Start patient intake', highlight: true },
+            { name: t('sessions'), path: '/sessions', icon: Users, desc: 'Session history' },
+          ]
+        },
+        {
+          label: 'Management',
+          items: [
+            ...(user?.role === 'doctor' || user?.role === 'admin'
+              ? [{ name: 'Staff', path: '/staff', icon: Users, desc: 'Manage clinic staff' }]
+              : []),
+            { name: t('templates'), path: '/templates', icon: FileText, desc: 'Disease protocols' },
+            { name: t('settings'), path: '/settings', icon: SettingsIcon, desc: 'Account & clinic' },
+          ]
+        }
+      ];
 
   const initials = (user?.fullName || 'U').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase();
   const avatarGradient = stringToColor(user?.fullName || 'User');
@@ -371,7 +384,7 @@ function App() {
                 <AppLayout>
                   <AnimatePresence mode="wait">
                     <Routes>
-                      <Route path="/"                      element={<PageTransition><Dashboard /></PageTransition>} />
+                      <Route path="/"                      element={<RoleBasedHome />} />
                       <Route path="/session/new"           element={<PageTransition><NewSession /></PageTransition>} />
                       <Route path="/session/resume/:id"    element={<PageTransition><NewSession /></PageTransition>} />
                       <Route path="/sessions"              element={<PageTransition><SessionHistory /></PageTransition>} />
