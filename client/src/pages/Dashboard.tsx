@@ -189,7 +189,7 @@ export const Dashboard = () => {
               <Star className="w-3.5 h-3.5" /> {greeting()}, Doctor
             </p>
             <h1 className="text-white font-black text-3xl md:text-4xl tracking-tight mb-2">
-              Dr. {doctorName || 'Physician'}
+              {doctorName || user?.fullName || 'Physician'}
             </h1>
             <p className="text-white/40 text-sm font-medium flex items-center gap-2">
               <Calendar className="w-4 h-4" />

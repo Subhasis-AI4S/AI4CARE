@@ -294,13 +294,31 @@ router.post('/intake', authenticatePatient, async (req, res) => {
 });
 
 // --- Get Patient's Visits & Approved Summaries ---
+const parseListField = (val) => {
+    if (!val) return [];
+    if (Array.isArray(val)) return val;
+    if (typeof val === 'string') {
+        const trimmed = val.trim();
+        if (!trimmed) return [];
+        try {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) return parsed;
+        } catch {
+            // fallback to newline/comma split
+        }
+        return trimmed.split(/\n|,(?![^()]*\))/).map(s => s.trim()).filter(Boolean);
+    }
+    return [];
+};
+
 router.get('/visits', authenticatePatient, async (req, res) => {
     try {
         const visits = await db.all(
             `SELECT s.id, s.complaint, s.status, s.created_at, s.tenant_id,
                     t.name AS clinic_name,
                     sum.chief_complaint, sum.history_of_presenting_illness,
-                    sum.key_findings, sum.suggested_medications, sum.suggested_tests,
+                    sum.key_findings, sum.assessment_notes,
+                    sum.suggested_medications, sum.suggested_tests,
                     sum.approved_for_patient
              FROM sessions s
              JOIN patients p ON s.patient_id = p.id
@@ -311,8 +329,12 @@ router.get('/visits', authenticatePatient, async (req, res) => {
             [req.patientAccountId]
         );
 
-        const sanitized = visits.map(v => {
+        const sanitized = await Promise.all(visits.map(async (v) => {
             const isApproved = v.approved_for_patient === true || v.approved_for_patient === 1;
+            const qaPairs = await db.all(
+                'SELECT question, answer FROM qa_pairs WHERE session_id = ? ORDER BY order_index ASC',
+                [v.id]
+            );
             return {
                 id: v.id,
                 complaint: v.complaint,
@@ -320,15 +342,17 @@ router.get('/visits', authenticatePatient, async (req, res) => {
                 created_at: v.created_at,
                 clinic_name: v.clinic_name || 'Clinic',
                 approved_for_patient: isApproved,
+                qa_pairs: qaPairs || [],
                 summary: isApproved ? {
                     chief_complaint: v.chief_complaint,
                     history_of_presenting_illness: v.history_of_presenting_illness,
-                    key_findings: v.key_findings,
-                    suggested_medications: v.suggested_medications,
-                    suggested_tests: v.suggested_tests
+                    key_findings: parseListField(v.key_findings),
+                    assessment_notes: v.assessment_notes || '',
+                    suggested_medications: parseListField(v.suggested_medications),
+                    suggested_tests: parseListField(v.suggested_tests)
                 } : null
             };
-        });
+        }));
 
         res.json({ visits: sanitized });
     } catch (err) {

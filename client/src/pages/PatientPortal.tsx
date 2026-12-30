@@ -13,14 +13,25 @@ interface Visit {
   created_at: string;
   clinic_name: string;
   approved_for_patient: boolean;
+  qa_pairs?: { question: string; answer: string }[];
   summary: {
     chief_complaint: string;
     history_of_presenting_illness: string;
-    key_findings: string;
-    suggested_medications: string;
-    suggested_tests: string;
+    key_findings: any[];
+    assessment_notes: string;
+    suggested_medications: any[];
+    suggested_tests: any[];
   } | null;
 }
+
+const formatItem = (item: any): string => {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object') {
+    const parts = [item.name || item.medication || item.test || item.title, item.dosage, item.frequency, item.duration, item.notes].filter(Boolean);
+    return parts.join(' • ') || JSON.stringify(item);
+  }
+  return String(item);
+};
 
 export const PatientPortal: React.FC = () => {
   const navigate = useNavigate();
@@ -248,15 +259,60 @@ export const PatientPortal: React.FC = () => {
                   <h3 className="font-bold text-slate-900">{v.complaint}</h3>
                   <p className="text-xs text-slate-500 capitalize">Status: {v.status.replace(/_/g, ' ')}</p>
 
+                  {v.qa_pairs && v.qa_pairs.length > 0 && (
+                    <details className="mt-2 pt-2 border-t border-slate-100">
+                      <summary className="text-xs font-semibold text-slate-600 cursor-pointer hover:text-teal-700">
+                        View My Submitted Intake ({v.qa_pairs.length} Q&amp;A)
+                      </summary>
+                      <div className="mt-2 space-y-2 bg-slate-50 rounded-xl p-3">
+                        {v.qa_pairs.map((qa, idx) => (
+                          <div key={idx} className="text-xs">
+                            <p className="font-semibold text-slate-700">{qa.question}</p>
+                            <p className="text-slate-600">{qa.answer}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+
                   {v.approved_for_patient && v.summary ? (
-                    <div className="mt-3 pt-3 border-t border-slate-100 space-y-2 text-sm text-slate-700">
-                      <p className="text-xs font-semibold text-emerald-700">Doctor-Approved Visit Summary</p>
-                      <p>{v.summary.history_of_presenting_illness}</p>
-                      {v.summary.suggested_medications && (
-                        <p className="text-xs"><strong>Medications:</strong> {v.summary.suggested_medications}</p>
+                    <div className="mt-3 pt-3 border-t border-slate-100 space-y-3 text-sm text-slate-700">
+                      <p className="text-xs font-semibold text-emerald-700">✓ Doctor-Approved Visit Summary</p>
+                      {v.summary.history_of_presenting_illness && (
+                        <div>
+                          <p className="text-xs font-semibold text-slate-500 uppercase">Clinical History</p>
+                          <p className="text-sm text-slate-800 whitespace-pre-line">{v.summary.history_of_presenting_illness}</p>
+                        </div>
                       )}
-                      {v.summary.suggested_tests && (
-                        <p className="text-xs"><strong>Tests:</strong> {v.summary.suggested_tests}</p>
+                      {v.summary.assessment_notes && (
+                        <div>
+                          <p className="text-xs font-semibold text-slate-500 uppercase">Doctor's Notes</p>
+                          <p className="text-sm text-slate-800 whitespace-pre-line">{v.summary.assessment_notes}</p>
+                        </div>
+                      )}
+                      {v.summary.key_findings?.length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold text-slate-500 uppercase">Key Findings</p>
+                          <ul className="list-disc list-inside text-xs text-slate-700 space-y-0.5">
+                            {v.summary.key_findings.map((f, i) => <li key={i}>{formatItem(f)}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {v.summary.suggested_medications?.length > 0 && (
+                        <div className="bg-teal-50/70 border border-teal-100 rounded-xl p-3">
+                          <p className="text-xs font-semibold text-teal-800 uppercase mb-1">Prescribed Medications</p>
+                          <ul className="list-disc list-inside text-xs text-teal-900 space-y-0.5">
+                            {v.summary.suggested_medications.map((m, i) => <li key={i}>{formatItem(m)}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {v.summary.suggested_tests?.length > 0 && (
+                        <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+                          <p className="text-xs font-semibold text-blue-800 uppercase mb-1">Recommended Tests</p>
+                          <ul className="list-disc list-inside text-xs text-blue-900 space-y-0.5">
+                            {v.summary.suggested_tests.map((t, i) => <li key={i}>{formatItem(t)}</li>)}
+                          </ul>
+                        </div>
                       )}
                     </div>
                   ) : (
