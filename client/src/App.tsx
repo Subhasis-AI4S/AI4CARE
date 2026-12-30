@@ -161,18 +161,20 @@ const Sidebar = ({ onClose }: { mobileOpen?: boolean; onClose?: () => void }) =>
         </div>
       </div>
 
-      {/* Quick action */}
-      <div className="px-4 pt-4 pb-2">
-        <Link
-          to="/session/new"
-          onClick={onClose}
-          className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:scale-[1.02] active:scale-[0.98]"
-          style={{ background: 'var(--gradient-primary)', boxShadow: '0 4px 15px rgba(20,184,166,0.3)' }}
-        >
-          <Plus className="w-4 h-4" />
-          New Patient Session
-        </Link>
-      </div>
+      {/* Quick action (clinics/staff only, hidden for superadmin) */}
+      {user?.role !== 'superadmin' && (
+        <div className="px-4 pt-4 pb-2">
+          <Link
+            to="/session/new"
+            onClick={onClose}
+            className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:scale-[1.02] active:scale-[0.98]"
+            style={{ background: 'var(--gradient-primary)', boxShadow: '0 4px 15px rgba(20,184,166,0.3)' }}
+          >
+            <Plus className="w-4 h-4" />
+            New Patient Session
+          </Link>
+        </div>
+      )}
 
       {/* Navigation */}
       <div className="flex-1 px-3 py-3 overflow-y-auto space-y-5">
