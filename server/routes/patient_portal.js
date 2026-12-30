@@ -269,6 +269,7 @@ router.post('/intake', authenticatePatient, async (req, res) => {
         const sessionId = sessionRes.lastID || sessionRes.id;
 
         // Save Q&A pairs
+        const savedQas = [];
         if (Array.isArray(qaPairs)) {
             for (let i = 0; i < qaPairs.length; i++) {
                 const qa = qaPairs[i];
@@ -277,8 +278,40 @@ router.post('/intake', authenticatePatient, async (req, res) => {
                         'INSERT INTO qa_pairs (session_id, question, answer, order_index, tenant_id) VALUES (?, ?, ?, ?, ?)',
                         [sessionId, qa.question, qa.answer, i, tenantId]
                     );
+                    savedQas.push({ question: qa.question, answer: qa.answer });
                 }
             }
+        }
+
+        // Automatically generate AI clinical summary for the doctor (remains hidden from patient until approved)
+        try {
+            const patientObj = {
+                name: account.full_name,
+                age: Number(age) || 30,
+                gender: gender || 'Other'
+            };
+            const aiSummary = await gemini.generateSummary(patientObj, complaint, savedQas, [], 'en', tenantId);
+            await db.run(
+                `INSERT INTO summaries (
+                    session_id, chief_complaint, history_of_presenting_illness,
+                    key_findings, clinical_flags, assessment_notes,
+                    suggested_medications, suggested_tests, tenant_id, approved_for_patient
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    sessionId,
+                    aiSummary.chief_complaint || complaint,
+                    aiSummary.history_of_presenting_illness || aiSummary.history_of_complaint || '',
+                    JSON.stringify(aiSummary.key_findings || []),
+                    JSON.stringify(aiSummary.clinical_flags || []),
+                    aiSummary.assessment_notes || '',
+                    JSON.stringify(aiSummary.suggested_medications || []),
+                    JSON.stringify(aiSummary.suggested_tests || []),
+                    tenantId,
+                    db.isPg ? false : 0
+                ]
+            );
+        } catch (sumErr) {
+            console.error('[Portal Intake] Auto-summary error:', sumErr.message);
         }
 
         res.json({
