@@ -151,6 +151,22 @@ export const StaffManagement = () => {
                         Staff Management
                     </h1>
                     <p className="text-text-muted mt-1">Manage users who can perform patient intake for your clinic.</p>
+                    {user?.tenantId && (
+                        <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+                            <span className="font-semibold text-slate-600">Clinic ID (for Staff Login):</span>
+                            <code className="font-mono text-teal-700 font-bold">{user.tenantId}</code>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    navigator.clipboard.writeText(user.tenantId || '');
+                                    toast.success('Clinic ID copied!');
+                                }}
+                                className="px-2 py-0.5 rounded bg-teal-600 text-white font-medium hover:bg-teal-700"
+                            >
+                                Copy
+                            </button>
+                        </div>
+                    )}
                 </div>
                 <button 
                     onClick={() => setShowAddForm(!showAddForm)}
